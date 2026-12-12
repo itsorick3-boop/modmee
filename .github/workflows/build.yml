@@ -1,0 +1,47 @@
+name: Build Modmee
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Get this repo
+        uses: actions/checkout@v4
+
+      - name: Get the VISE SDK
+        uses: actions/checkout@v4
+        with:
+          repository: letilav0/VISE
+          path: vise
+
+      - name: Show the SDK folder
+        shell: pwsh
+        run: |
+          if (-not (Test-Path vise/sdk/include)) { Get-ChildItem vise -Recurse -Depth 2 | Select-Object -First 60; throw "vise/sdk/include not found" }
+          Get-ChildItem vise/sdk/include | Select-Object -First 20
+
+      - name: Configure
+        shell: pwsh
+        run: cmake -S source -B build -DVISE_SDK="${{ github.workspace }}/vise/sdk/include"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release
+
+      - name: Collect the files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/plugins/modmee_core | Out-Null
+          Copy-Item build/Release/modmee.asi out/plugins/
+          Copy-Item build/Release/modmee_core.dll out/plugins/modmee_core/
+          Copy-Item plugins/*.txt out/plugins/
+          Get-ChildItem -Recurse out | Select-Object FullName, Length
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModmeeCharacterEditor-0.32.0-build
+          path: out
