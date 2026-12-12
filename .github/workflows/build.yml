@@ -15,6 +15,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: letilav0/VISE
+          ref: v0.4.0
           path: vise
 
       - name: Show the SDK folder
